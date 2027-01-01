@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101017">
+<title>Roll Tally · Two dice</title>
+<style>
+:root{color-scheme:dark;--ink:#f7f6ff;--muted:#b4b3c6;--purple:#b39aff;--gold:#ffbb65;--panel:#1c1c28;--edge:#30303e;--grid:#393948;--gap:clamp(14px,2.8vw,28px);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#101017;font-variant-numeric:tabular-nums}
+main{max-width:950px;padding:clamp(24px,5vh,64px) 24px max(24px,env(safe-area-inset-bottom));margin:auto}
+h1,h2,p{margin:0}button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+button:disabled{opacity:.47;cursor:default}
+.row,.brand,.subtle,.legend,.legend span,.switch,.recent{display:flex;align-items:center}
+.row{justify-content:space-between}
+.brand{gap:13px}h1{font-size:1.85rem;letter-spacing:-1.3px;font-weight:750}
+.logo{width:58px;height:auto}
+.subtle{gap:8px;justify-content:center;min-height:42px;font-size:.95rem;color:#d4d4e2;font-weight:550;padding:0 14px;border:1px solid #393945;border-radius:12px;background:#1d1d28}
+.icon{width:18px;height:18px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.card{background:var(--panel);border-radius:24px;padding:var(--gap);border:1px solid var(--edge);margin:clamp(20px,3.7vh,40px) 0 24px}
+.summary{display:flex;align-items:baseline;gap:9px;color:var(--muted);font-size:1.1rem}
+#num{font-size:2.6rem;font-weight:700;line-height:1.15;letter-spacing:-1.6px;color:white}
+.switch{padding:4px;background:#101018;border-radius:12px;gap:2px}
+.switch button{font-weight:600;color:var(--muted);padding:8px 16px;border-radius:9px;font-size:.9rem;min-width:56px}
+.switch button[aria-pressed=true]{background:#383847;color:#fff;box-shadow:0 1px 4px #0003}
+.graph{margin:32px 0 0 43px;position:relative;height:clamp(184px,32vh,320px);isolation:isolate}
+.grid{position:absolute;left:0;right:0;bottom:calc(var(--i)*25%);border-top:1px dashed var(--grid)}
+.grid:first-child{border-top-style:solid;border-color:#515160}
+.grid span{position:absolute;right:calc(100% + 11px);top:0;transform:translateY(-50%);color:#a8a8bc;font-size:.82rem}
+.bins,#guide,#markers{position:absolute;inset:0;width:100%;height:100%;display:flex}
+.bin{position:relative;flex:1;min-width:0;display:flex;justify-content:center;align-items:end}
+.bar{background:linear-gradient(0deg,#8764ed,#bea7ff);width:64%;max-width:52px;position:relative;border-radius:6px 6px 0 0;transition:height .16s ease-out}
+.bar.empty{height:4px!important;background:#756495;border-radius:3px 3px 0 0}
+.value{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);font-weight:600;font-size:.86rem;text-shadow:0 0 3px var(--panel),0 0 3px var(--panel);z-index:4}
+.x{position:absolute;top:calc(100% + 11px);font-size:.95rem;color:#deddea;font-weight:550}
+#guide,#markers{pointer-events:none;overflow:visible}
+#markers i{display:block;position:absolute;width:10px;height:10px;background:var(--panel);border-radius:50%;border:2.4px solid var(--gold);transform:translate(-50%,50%)}
+.legend{margin-top:52px;justify-content:center;gap:24px;font-size:.9rem;color:#cac9d9}
+.legend span{gap:9px}.square{width:12px;height:12px;border-radius:3px;background:var(--purple)}
+.info{display:flex;align-items:center;justify-content:center;min-width:32px;height:34px;margin-left:-6px;color:#b0b0c5}
+h2{font-size:1.27rem;letter-spacing:-.5px}
+#keys{margin:16px 0 0;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:clamp(7px,1.1vw,12px)}
+.key{border-radius:16px;background:linear-gradient(#c5afff,#af94ff);border:1px solid #d4c3ff;box-shadow:0 5px 0 #7757d1,0 8px 12px #0002;color:#20163f;font-weight:700;font-size:1.7rem;letter-spacing:-.7px;height:clamp(62px,8.6vh,84px);transition:transform .07s,box-shadow .07s}
+@media(hover:hover){.key:hover{filter:brightness(1.08)}.subtle:enabled:hover,.switch button:hover,.info:hover{background:#30303e;color:white}}
+.key:active{transform:translateY(4px);box-shadow:0 1px 0 #7757d1}
+.recent{margin-top:29px;gap:12px;color:var(--muted);font-size:.9rem;flex-wrap:wrap}
+#history{display:flex;align-items:center;gap:7px}
+.chip{background:#252533;border:1px solid #363644;border-radius:50%;color:#e8e7f3;display:grid;place-items:center;height:34px;width:34px;font-size:.94rem;font-weight:600}
+.chip:first-child{color:#d8c9ff;background:#372953;border-color:#7258a6}
+[hidden]{display:none!important}
+dialog{width:min(390px,92vw);background:var(--panel);border:1px solid #464653;border-radius:22px;padding:25px;color:var(--ink);box-shadow:0 12px 50px #0005}
+dialog::backdrop{background:#070710b8;backdrop-filter:blur(4px)}
+dialog p{margin:14px 0;color:#d0cfdf;line-height:1.55}
+.actions{margin-top:22px;display:flex;justify-content:flex-end;gap:10px}
+.primary{background:var(--purple);color:#171525;border-color:transparent}.danger{background:#ff999d;color:#3d1016}
+.subtle.primary:hover,.subtle.danger:hover{color:#181420;background:#eee9ff}
+.sr{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+@media(max-width:760px){
+main{padding:clamp(16px,3vh,28px) 16px 22px}.brand{gap:10px}.logo{width:49px}h1{font-size:1.55rem}.card{border-radius:20px;margin:20px 0 17px;padding:18px 13px 13px}.card>.row{padding:0 4px}
+.graph{margin:27px 0 0 31px;height:clamp(145px,28svh,270px)}.grid span{font-size:.75rem;right:calc(100% + 6px)}
+.bar{width:70%;border-radius:4px 4px 0 0}.value{font-size:.75rem}.x{font-size:.86rem;top:calc(100% + 9px)}
+#markers i{width:8px;height:8px;border-width:2px}#num{font-size:2rem}.summary{font-size:1rem;gap:6px}
+.switch button{padding:7px 12px;min-width:42px;font-size:.875rem}.legend{margin-top:40px;gap:18px;font-size:.875rem}
+h2{font-size:1.14rem}.subtle{min-height:40px;font-size:.9rem;padding:0 12px;gap:6px}
+#keys{grid-template-columns:repeat(12,1fr);gap:14px 8px;margin-top:13px}.key{grid-column:span 2;height:clamp(53px,8.5svh,78px);font-size:1.48rem;border-radius:13px}.key:nth-child(7){grid-column:2/span 2}
+.recent{margin-top:24px;gap:8px}#history{gap:5px}.chip{width:30px;height:30px;font-size:.85rem}.chip:nth-child(n+8){display:none}
+}
+@media(max-width:380px){main{padding-left:10px;padding-right:10px}#keys{column-gap:6px}.legend{gap:13px;font-size:.82rem}.chip:nth-child(n+7){display:none}.graph{margin-left:29px}.key{font-size:1.35rem}.card{padding-inline:10px}}
+@media(max-height:650px){main{padding-top:12px}.card{margin:12px 0}.graph{height:clamp(110px,24svh,150px)}.key{height:50px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.backup{margin-top:22px;display:flex;align-items:center;gap:12px;justify-content:space-between;color:var(--muted);font-size:.875rem}
+.backup button{color:#cfbfff;min-height:42px;font-weight:600;white-space:nowrap}
+#manual{width:100%;padding:8px;font:inherit;background:#12121b;color:white;border:1px solid #63558a;border-radius:6px}
+#restore[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<header class="row">
+<div class="brand">
+<svg class="logo" viewBox="0 0 68 55" aria-hidden="true">
+<g transform="rotate(-17 22 30)"><rect x="5" y="12" width="35" height="36" rx="9" fill="#7553d9"/><rect x="5" y="9" width="35" height="35" rx="9" fill="#a78af9"/><g fill="#241a41"><circle cx="14" cy="18" r="3.1"/><circle cx="14" cy="35" r="3.1"/><circle cx="31" cy="35" r="3.1"/><circle cx="31" cy="18" r="3.1"/></g></g>
+<g transform="rotate(14 44 24)"><rect x="26" y="7" width="36" height="37" rx="9" fill="#8665e7" stroke="#101017" stroke-width="3.5"/><rect x="26" y="4" width="36" height="36" rx="9" fill="#cfbfff"/><g fill="#241a41"><circle cx="35" cy="13" r="3.25"/><circle cx="44" cy="22" r="3.25"/><circle cx="53" cy="31" r="3.25"/></g></g>
+</svg>
+<h1>Roll Tally</h1></div>
+<button id="reset" class="subtle" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 2 8"/></svg>Reset</button>
+</header>
+<section class="card" aria-label="Roll distribution">
+<div class="row">
+<div class="summary"><strong id="num">0</strong><span id="unit">rolls</span></div>
+<div class="switch" role="group" aria-label="Bar height"><button id="count" aria-pressed="false">Count</button><button id="pct" aria-pressed="true" aria-label="Percentage">%</button></div>
+</div>
+<div class="graph">
+<div id="grid" aria-hidden="true"></div>
+<div class="bins" id="bins" role="list" aria-label="Totals and frequencies"></div>
+<svg id="guide" viewBox="0 0 1100 400" preserveAspectRatio="none" aria-hidden="true"><polyline id="curve" fill="none" stroke="#ffbb65" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="5 6" vector-effect="non-scaling-stroke"/></svg>
+<div id="markers" aria-hidden="true"></div>
+</div>
+<div class="legend"><span><i class="square"></i>Your rolls</span>
+<span><svg width="30" height="14" aria-hidden="true"><path stroke="#ffbb65" stroke-width="2" d="M0 7h6m3 0h12m3 0h6"/><circle cx="15" cy="7" r="4" stroke="#ffbb65" stroke-width="2" fill="#1c1c28"/></svg>Expected
+<button class="info" id="info" aria-label="Explain the expected distribution"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.4"/></svg></button></span>
+</div>
+</section>
+<section aria-labelledby="label">
+<div class="row"><h2 id="label">Tap a total</h2><button id="undo" class="subtle" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg>Undo</button></div>
+<div id="keys"></div>
+<div class="recent" id="recent" hidden>Recent <div id="history" aria-label="Most recent first"></div></div>
+<div class="backup" id="backup" hidden><span id="saved" role="status">Saved in this browser</span><button id="copy">Copy backup link</button></div>
+<p id="warning" hidden>Browser storage unavailable. Copy a backup link before leaving.</p>
+<input readonly hidden id="manual" aria-label="Copy this backup link">
+<div class="sr" id="status" role="status"></div>
+</section>
+</main>
+<dialog id="restoreBox" aria-labelledby="restoreTitle"><h2 id="restoreTitle">Restore rolls?</h2><p id="incoming"></p><p id="notice"></p><div class="actions"><button class="subtle" id="cancelRestore" autofocus>Cancel</button><button class="subtle primary" id="restore">Restore</button></div></dialog>
+<dialog id="help" aria-labelledby="about"><h2 id="about">Why does 7 peak?</h2><p>Two fair six-sided dice have 36 equally likely outcomes. Six add up to 7 (16.7%). Just one adds up to 2, and one to 12 (2.8% each).</p><p>The dashed line forms a triangle. As you log more rolls, the percentages should tend toward that shape. A bell curve is a better approximation when you add many dice.</p><p>Use Count to see how many times each total came up. The line shows the expected count for that many rolls.</p><form method="dialog" class="actions"><button class="subtle primary">Got it</button></form></dialog>
+<dialog id="confirm" aria-labelledby="question"><h2 id="question">Reset all rolls?</h2><p id="message"></p><form method="dialog" class="actions"><button class="subtle" autofocus>Cancel</button><button id="clear" class="subtle danger">Reset</button></form></dialog>
+<script>
+const $=id=>document.getElementById(id), key='rollTally.2d6.v1';
+const range=Array.from({length:11},(_,i)=>i+2);
+// Number of ordered dice pairs that give each total, divided by 36.
+const weights=range.map(x=>(6-Math.abs(7-x))/36);
+
+// Keep each roll in order so Undo can remove the latest entry.
+let rolls=[],mode='pct',counts=range.map(()=>0);
+try{
+ const data=JSON.parse(localStorage.getItem(key)||'{}');
+ if(Array.isArray(data.rolls)&&data.rolls.every(x=>range.includes(x))) rolls=data.rolls;
+ if(data.mode==='count') mode='count';
+}catch{$('warning').hidden=false}
+rolls.forEach(x=>counts[x-2]++);
+function save(){try{localStorage.setItem(key,JSON.stringify({rolls,mode}))}catch{$('warning').hidden=false}}
+function add(x){rolls.push(x);counts[x-2]++;update('Logged '+x)}
+function undo(){if(rolls.length){const x=rolls.pop();counts[x-2]--;update('Removed '+x)}}
+function update(action){save();render();$('status').textContent=action+'. '+rolls.length+' rolls.'}
+
+// Build the axes, bars, expected markers and keypad once.
+const ticks=Array.from({length:5},(_,i)=>{
+ const g=document.createElement('div');g.className='grid';g.style.setProperty('--i',i);
+ $('grid').append(g);return g.appendChild(document.createElement('span'));
+});
+const columns=range.map(x=>{
+ const button=document.createElement('button');button.className='key';button.textContent=x;
+ button.onclick=()=>add(x);$('keys').append(button);
+ const bin=document.createElement('div');bin.className='bin';bin.setAttribute('role','listitem');
+ bin.innerHTML='<div class="bar empty"><span class="value"></span></div><span class="x">'+x+'</span>';
+ $('bins').append(bin);
+ const marker=document.createElement('i');marker.style.left=(x-1.5)/11*100+'%';$('markers').append(marker);
+ return {bin,bar:bin.firstChild,label:bin.firstChild.firstChild,marker};
+});
+
+// Recompute the displayed frequencies and scale after each change.
+function render(){
+ const n=rolls.length, pct=mode==='pct';
+ $('backup').hidden=!n;
+ $('saved').textContent=$('warning').hidden?'Saved in this browser':'Save a copy';
+ $('manual').hidden=true;
+ $('num').textContent=n.toLocaleString('en-US');$('unit').textContent=n===1?'roll':'rolls';
+ $('undo').disabled=$('reset').disabled=!n;
+ $('pct').setAttribute('aria-pressed',pct);$('count').setAttribute('aria-pressed',!pct);
+ const actual=counts.map(c=>pct?(n?100*c/n:0):c);
+ const expected=weights.map(p=>p*(pct?100:n));
+ const max=Math.max(...actual,...expected);
+ const step=pct?Math.max(5,Math.ceil(max/20)*5):Math.max(1,Math.ceil(max/4));
+ const top=step*4;
+ ticks.forEach((el,i)=>el.textContent=i*step+(pct?'%':''));
+ $('curve').setAttribute('points',expected.map((v,i)=>(50+100*i)+','+(400-400*v/top)).join(' '));
+ const height=$('bins').clientHeight;
+ columns.forEach(({bin,bar,label,marker},i)=>{
+   const c=counts[i],x=i+2;
+   marker.style.bottom=expected[i]*100/top+'%';
+   bar.classList.toggle('empty',!c);
+   bar.style.height=actual[i]*100/top+'%';
+   const delta=(expected[i]-actual[i])*height/top;
+   label.style.bottom='calc(100% + '+(delta>-5&&delta<38?Math.max(5,delta+10):4)+'px)';
+   const share=n?(c*100/n).toFixed(1):'0.0';
+   label.textContent=c?(pct?(actual[i]<1?'<1':Math.round(actual[i]))+'%':c):'';
+   const desc=x+' · '+c+(c===1?' roll':' rolls')+' ('+share+'%) · Expected '+(weights[i]*100).toFixed(1)+'%';
+   bin.title=desc;bin.setAttribute('aria-label',desc);
+ });
+ $('recent').hidden=!n;
+ $('history').replaceChildren(...rolls.slice(-12).reverse().map(x=>{
+ const c=document.createElement('span');c.className='chip';c.textContent=x;return c;
+ }));
+}
+for(const m of ['pct','count']) $(m).onclick=()=>{mode=m;render();save()};
+$('info').onclick=()=>$('help').showModal();
+$('undo').onclick=undo;
+$('reset').onclick=()=>{
+ $('message').textContent='This will permanently clear '+rolls.length+(rolls.length===1?' roll.':' rolls.');
+ $('confirm').showModal();
+};
+$('clear').onclick=()=>{rolls=[];counts.fill(0);update('Reset')};
+let prefix=0;
+document.addEventListener('keydown',e=>{
+ if(document.querySelector('dialog[open]')||e.metaKey||e.altKey||e.ctrlKey||e.repeat)return;
+ if(prefix>Date.now()&&/^[012]$/.test(e.key)){prefix=0;add(10+Number(e.key));return}
+ prefix=0;
+ if(e.key==='1') prefix=Date.now()+1200;
+ if(/^[2-9]$/.test(e.key))add(Number(e.key));
+ if(e.key==='Backspace'){e.preventDefault();undo()}
+});
+// A file:// address would only work on this device. Use the hosted site for portable backups.
+// If you host this file yourself, backup links will point to your own deployment.
+const published = ['http:', 'https:'].includes(location.protocol)
+  ? location.origin + location.pathname
+  : 'https://roll-tally-2d6-b39c.steepdonkey2048.chatgpt.site/';
+$('copy').onclick=async()=>{
+ const url=published+'#rolls='+rolls.join('-');
+ try{
+  await navigator.clipboard.writeText(url);
+  $('saved').textContent='Backup link copied · '+rolls.length+' rolls';
+ }catch{
+  $('manual').value=url;$('manual').hidden=false;$('manual').select();
+  $('saved').textContent='Copy the link below';
+ }
+};
+
+// Do not merge or overwrite an existing tally when opening a backup.
+function offerRestore(){
+ const raw=location.hash.slice(1);
+ if(!raw.startsWith('rolls='))return;
+ const incoming=raw.slice(6).split('-').map(Number);
+ if(!incoming.length||!incoming.every(x=>range.includes(x)))return;
+ const finish=()=>{history.replaceState(null,'',location.pathname+location.search);$('restoreBox').close()};
+ const same=rolls.length>=incoming.length&&incoming.every((x,i)=>rolls[i]===x);
+ const canRestore=!rolls.length&&$('warning').hidden;
+ $('restoreTitle').textContent=same?'Already in your tally':canRestore?'Restore '+incoming.length+' rolls?':'Your tally is safe';
+ $('incoming').textContent='Backup · '+incoming.slice(0,24).join(', ')+(incoming.length>24?' …':'');
+ $('notice').textContent=same?'Your tally already starts with these rolls. Nothing was added.':canRestore?'Continue from these rolls in this browser.':rolls.length?'You already have '+rolls.length+' rolls here. Open this link in a different browser to keep the two tallies separate.':'Browser storage is unavailable. Open this link in your regular browser.';
+ $('cancelRestore').textContent=canRestore?'Cancel':'Close';
+ $('restore').hidden=!canRestore;
+ $('restore').onclick=()=>{
+  if(rolls.length)return;
+  try{
+   const prior=JSON.parse(localStorage.getItem(key)||'{}');
+   if(prior.rolls?.length){location.reload();return}
+  }catch{$('notice').textContent='Unable to verify your saved rolls. No changes made.';return}
+  rolls=incoming.slice();counts=range.map(x=>rolls.filter(v=>v===x).length);
+  update('Restored');finish();
+ };
+ $('cancelRestore').onclick=finish;
+ $('restoreBox').oncancel=finish;
+ $('restoreBox').showModal();
+}
+window.addEventListener('hashchange',offerRestore);
+window.addEventListener('resize',render);
+render();offerRestore();
+</script>
+</body>
+</html>
